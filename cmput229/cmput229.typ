@@ -578,22 +578,278 @@ while curInd < length:
 return maximalElem
 ```
 
-```
+```asm
 sw ra -4(sp) # store ra in the next word
 sw s0 -8(sp)
 sw s1 -12(sp)
 sw s2 -16(sp)
 sw s3 -20(sp)
+sw s4 -24(sp)
 addi sp, sp, -20
+
 mv s1, a0 # a0 <- &a[0]
+lw s0, 0(s1) # init s0 to be the largest value so far
+add s2, zero, zero # s2 <- 0
+mv s3, a1 # s3 <- len(a)
+mv s4, a2 # s4 <- &cmp
 
-...
+loop:
+  lw a1, 0(s1)
+  mv a0, s0
+# This is how you call functions!
+  jalr ra, 0(s4) 
+# a0 will be 1 if the value we gave in a0 > a1 (0 otherwise)
+  bnez a0, loopUpdate
+  mv s0, 
+  # mv s0, a1 is a MISTAKE (a1 is caller-save)
+  lw s0, 0(s1) # works but suboptimal
+loopUpdate:
+  addi s1, s1, 4
+  addi s2, s2, 1
+  blt s2, s3, loop
 
-addi sp, sp, 20
-lw ra -4(sp)
-lw s0 -8(sp)
-lw s1 -12(sp)
-lw s2 -16(sp)
-lw s3 -20(sp)
-ret
+exit:
+  mv a0, s0
+# reverse deallocation of stack frame and restoring values
+  addi sp, sp, 20
+  lw ra -4(sp)
+  lw s0 -8(sp)
+  lw s1 -12(sp)
+  lw s2 -16(sp)
+  lw s3 -20(sp)
+  lw s4 -24(sp)
+  ret
 ```
+
+= Recursive Functions
+We noted that for nested calls, the callee need to save `ra` and callee-saved registers (that it clobbers) (as well as restore these values before returning)
+
+Note that a recursive function both can have a leaf (base case) and a non-leaf (recursive case)
+
+See slides for complete recursive example
+
+Memory state and register state dictate at which recursive depth/which function call we are on in a recursive call.
+
+= Strings (and Arrays)
+Just as we have `lw` and `sw` (load word and store word), we have `lb` and `sb` (load byte and store byte). The store byte operations are signed (meaning they will sign-extend the byte to 4-bytes)
+- There are unsigned variants of these operations `lbu`
+- `sb` stores the *right-most* byte of a 32-bit word
+
+We also have halfword operations
+- `lh` (Sign extend a halfword to 32-bits)
+- `lhu` (Zero extend a halfword to 32-bits)
+- `sh` (Store the *right-most* halfword of a word)
+
+Note store operations depend on your system endian-ness (little endian in our case)
+
+Reminder that the size of the structure must be padded to be divisible by the size of the largest data type stored in the structure.
+
+== `strcpy`
+```C
+void strcpy(char x[], char y[]) {
+  int i;
+  i = 0;
+  while((x[i] = y[i]) != '\0') i+= 1;
+}
+```
+
+Assume `s0: i`, `x: a0`, `y: a1`
+```asm
+strcpy:
+  addi sp, sp, -4
+  sw s0, 0(sp)
+  add s0, zero, zero
+loop:
+  add t1, a1, s0
+  add t2, a0, s0
+  lb t3, 0(t1)
+  beqz t3, exit
+  sb t3 0(t2)
+  addi s0, s0, 1
+  j loop
+
+exit:
+  addi sp, sp, 4
+  lw s0, 0(sp)
+  ret
+
+```
+
+== `jalr`
+Although the `jalr` is an I-type, the zero bit of the immediate is zeroed out by hardware
+
+Note you can use `jalr` for dynamic dispatch (by calling a function pointer)
+
+= Performance
+Some things that determine the performance of a program are:
+- Algorithm (determines the number of operations executed)
+- Programming language, compiler, architecture (Determine the number of actual machine instructions per operation)
+- Processor and memory system (Determine how fast instructions are executed)
+- I/O (including OS, determines how fast I/O operations are executed)
+Operations are defined to be an abstraction provided by a high-level programming language 
+
+How do we define performance? A complete of metrics we could use is
+- Response Time (how long it takes to do a task)
+- Throughput (the amount of work done per unit time "tasks/hour")
+- Latency (amount of time until the first response)
+
+Consider two processors (one with 320 MHz, `A` and one with 1.5 GHz, `B`)
+- The response time of `B` is lower and the throughput of `B` is greater
+Consider multiple parallel processors of the same kind compared to a single processor of the same kind
+- The response time will be the same (each individual processor cannot perform instructions faster)
+- The throughput will of course be higher though
+
+== Relative Performance
+Performance can be thought of as a "speed" i.e
+$
+"Performance" = "Distance" / "Execution Time" = "Task" / "Execution Time" = 1 / "Execution Time"
+$
+We can typically take a task to be a single unit $1$
+
+Dividing the performance of two performers gives us a metric for determining the relative performance between them, $n$.
+$
+n = "Performance"_1 / "Perfromance"_2  = "Execution Time"_2 / "Execution Time"_1
+$
+
+== Measuring Time
+We can use the Unix command `time` to measure the time of execution of programs.
+```
+> time program.out
+real: ...
+user: ...
+sys:  ...
+```
+- real indicates the "real" elapsed time, 
+- user indicates CPU time (the time spent on all cores, multiple core times are summed together), 
+- system time indicates the amount of time spent using I/O (or talking to the operating system)
+
+= Clock & Frequency
+The term "clock rate" and "frequency" are often associated with a processor
+== CPU Clocking
+A "clock period" measures the clock of our CPU (a special circuit within the processor), the circuit sends a high signal and low signal for two equal periods of time
+
+The period is the time between low-high transition or high-low transition (analogous to period in harmonic oscillations) (seconds / cycle)
+
+During each clock period, computations and data is transferred (i.e work is done)
+In between clock periods, the state of your processor is updated, and is also reliably able to be read (without fear of a register or piece of data changing)
+
+The clock frequency is the number of clock cycles per second (i.e $1/"Clock Period"$) (cycles / second)
+
+$
+"CPU Time" = "# of CPU Clock Cycles" / "Frequency"
+$
+
+== CPI (Clock Per Instruction)
+CPI is the number of clock cycles per instruction. CPI is a *weighted average*, a CPU does not necessarily have a corresponding CPI
+
+$
+"CPI" = (sum_i^n "Cycles/Instruction"_i times "Instruction"_i)/ n
+$
+Notice that CPI is a metric that depends heavily on the program. That is the number of instructions are determined by the program itself, the instruction set architecture and the compiler
+
+CPI itself is determined by the CPU hardware but also by the mix of instructions in the program for which CPI is calculated on
+
+$
+"# Clock Cycles" = "# Instructions" times "CPI" \
+"CPU Time" = "# Instructions" times "CPI" times "Clock Cycle Time"
+$
+
+$
+"CPU Time" = "Instructions"/"Program" times "Clock cycles"/"Instruction" times "Seconds" / "Clock cycle"
+$
+
+= Power, Multiprocessor, SPEC, Amdahl's Law
+== Power Trends
+In CMOS (Complementary Metal–Oxide–Semiconductor) IC technology $ "Power" prop "Capacitive load" times "Voltage"^2 times "Frequency" $
+
+The heat generated by a chip is much greater because there is a smaller area for that heat to dissipate
+
+At around 2004-2007 we reach modern frequencies of 3-4 GHz, performance gains thus came from multi-core processors.
+
+#definition(name: "Instruction Level Parallelism")[
+  The ability to execute multiple instructions at one on hardware (DIFFERENT FROM MULTITHREADING)
+]
+Instruction Level Parallelism is hidden from the programmer but stems from the desire to reduce dead space fetching instructions (and earlier parts of the chain of execution that may sit idle otherwise)
+
+== Multicore processors
+Per-core performance does not change, however the number of cores improves the density at which instructions can be executed. A program written for a single core will not necessarily see a performance improvement, requires explicit parallel programming (but this can cause dead locks, race conditions , load balancing as well as needing to be thread safe)
+
+== SPEC (Standard Performance Evaluation Corporation)
+A non-profit organization of ~80 member organizations & associate to establish an unbiased benchmark 
+- Made up of a "Research Group", "Graphics and Workstation Performance Group", "High Performance Group" and the "Open Systems Group" (A subset of this is the "CPU Working Group")
+
+=== SPEC CPU Benchmark
+A CPU benchmark does not necessarily reflect real-world performance, benchmarks are written to attempt to only utilize the CPU (rather than I/O operations, memory, etc.)
+
+SPEC CPU2006 and SPEC CPU2017 are a batch of programs of these benchmarks
+
+Caches are often split into "I" for instructions and "D" for data
+
+== Amdahl's Law
+Improving a single aspect of a computer does not necessarily lead to a proportional improvement in overall performance.
+Even a "perfectly parallelize able program" there is an overhead in parallelizing programs.
+
+$
+T_"improved" = T_"affected" / "improvement factor" + T_"unaffected"
+$
+
+This law says that a certain improvement factor does not necessarily equal a proportional overall improvement factor
+
+The pitfall of the performance metric MIPs (Million of Instructions per second) is that not all instructions are made equal!
+- Doesn't account for differences in ISAs between computers
+- Doesn't account for differences in complexity of instructions
+
+All in all, benchmarks are the best performance measure
+
+= Bubble Sort
+
+Recall bubble sort is an iterative $O(n^2)$ algorithm which uses $n$ pair-wise comparisons to ultimately sort a collection.
+
+In C, `swap` can be written as
+```C
+void swap(int v[], int k){
+  int temp;
+  temp = v[k];
+  v[k] = v[k+1];
+  v[k+1] = temp;
+}
+```
+In RISC-V, `swap` can be written as, a0: v and a1: k
+```asm
+swap:
+  slli a1, a1, 2
+  add a0, a0, a1
+  lw t0, 0(a0)
+  lw t2 4(a0)
+  sw t0 4(a0)
+  sw t2 0(a0)
+  ret
+```
+
+In C, `sort` can be written as
+```C
+void sort(int v[], int n){
+  int i, j;
+  for(int i = 0; i < n; ++i) {
+    for(int i-1; j >= && v[j] > v[j+1]; j-= 1){
+      swap(v, j);
+    }
+  }
+
+}
+```
+
+In RISC-V `sort` can be written as,
+```asm
+
+sort:
+... # see slides, this example is long
+_sortExit:
+```
+
+Some takeaways from exploring bubble sort is that
+- Compiler optimizations are sensitive to the algorithm
+- Nothing can fix a dumb algorithm
+
+= Array Indexing and Pointers
+In assembly, sometimes it may behoove the programmer to work with the pointer directly of an array rather than an index

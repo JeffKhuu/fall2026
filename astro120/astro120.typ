@@ -353,8 +353,103 @@ In academia, we receive rewards for _high-impact_ frequent publication (publish 
 
 We should remember that the "pure scientific method" is a subset of how scientists actually practice science which is further a subset of how humanity uses science.
 
-
+= Physics
 == Newton's Law
+You know Newton's laws of motion.
+
 Newton's Laws of Motion were adopted because they correctly estimated the motion of objects despite the true nature of friction/air resistance
 
 Newton also correctly conjectured that these laws were universal.
+
+== Conservation of Angular Momentum
+Objects remain on orbits because their angular momentum is conserved (In our case, $L = m v r$)
+
+Near the sun the value of $r$ is smaller so in order to conserve angular momentum $v$ is greater
+
+#example[
+  Mercury travels at a speed of 60 km/s at perihelion. How fast is it travelling at aphelion? Mercury’s orbit has a semi-major axis of a=0.4 A.U. and an eccentricity of e=0.2
+]
+
+#solution[
+  We know from conservation of angular momentum
+  $
+  L_1 &= L_2 \
+  m_p v_p r_p &= m_a v_a r_a 
+  $
+  We know $m = m_p = m_a$, $r_a = a(1-e)$, $r_p = a(1+e)$
+  $
+  v_a &= (v_p r_p) / v_a \
+  v_a &= (v_p (1-0.2))/(1+0.2) \
+  v_a &= 2/3 v_p \
+  v_a &= 40 "km/s"
+  $
+]
+
+== Conservation of Energy
+Energy is also a conserved quantity (in an isolated system), energy has no direction (it is scalar)
+
+*Potential* energy is energy stored in a field. It acts at the speed of light and (typically) depends on an object's position
+
+== Newton's Universal Law of Gravitation
+$
+F = (G M_1 M_2) / d^2 \
+G = 6.67 times 10^(-11) "m"^3 \/("kg" "s"^2)
+$
+
+#example[
+How would I quadruple (4x) the gravitational force
+between two objects?
+]
+#solution[
+  We know that $F_2 = 4 F_1 = (G M_1 M_2)/r_2^2$
+  $F_1 = G M_1 M_2 / r_1^2$
+  $
+  F_2 / F_1 = ( (G M_1 M_2)/r_2^2 ) / ((G M_1 M_2) / r_1^2)\
+  F_2 / F_1 = r_1^2 / r_2^2 \
+  4 F_1 / F_1 = r_1^2 / r_2^2 \
+  r_2 = 1/2 r_1
+  $
+]
+
+Newton was able to deduce that orbits can come in ellipses, circles, parabolic and hyperbolic shapes (these are called conic sections)
+
+Newton also deduced that objects orbit their common center of mass (in our solar system where $M_sun >> M_earth$, the center of mass is very close to the sun)
+
+For the Earth-Moon system the centre of mass is at 0.73 $R_earth$ so in actuality the earth and moon orbit around some point on earth near the mantle
+
+Newton with Kepler III
+$
+P^2 = (4 pi^2)/G(M_1 + M_2) a^3
+$
+$P$ and $a$ will adopt the units of seconds and meters utilizing the gravitational constant
+
+#definition(name: "Sidereal Period")[
+  The sidereal period of an object is the orbital period with respect to the stars (rather than the system)
+]
+
+== Orbits 
+When energy isn't conserved orbits will decay (due to atmospheric drag) and many satellites in low-earth orbit will eventually de-orbit 
+
+Orbits are utilized for gravitational slingshots (this requires a 3 orbit system)
+- Close encounters between planets and objects change their orbits (gain kinetic energy), typically sending objects on an unbounded orbit
+- Sometimes called a "gravity assist"
+
+== Escape Velocity
+As a spacecraft's orbit gains energy, it orbits farther from the planet
+$
+v_"escape" = sqrt((2 G M)/r)
+$
+where $M$ is the mass of the object attempting to be escaped from and $r$ is the distance from the centre of the object
+
+Notice that $v_"escape" prop 1 / r$ so for large $r$, $v_"escape"$ is lower
+
+== Tides
+Tides are twice daily variations in the rise and fall of coast lines (on oceans and seas that are connected to the ocean)
+
+We see the occurrence of two tides because the earth moves with the tides as well, so despite some tides being closer to the moon, the Earth's movement also causes the opposite side to experience similar tides
+
+At the same time, the Earth's rotation pulls the tidal bulge to make it oblique, since the tidal bulge points towards the moon, high tide occurs slightly after the moon is at its highest point
+
+We can see from tide tables that some tides are stronger and some are weaker (this is due to the Earth-Moon-Sun system)
+
+Local coastal geography can significantly amplify/suppress/delay tides
